@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKP-GM: Simulasi Multiplier Effect — Analisis Kebijakan Kuota Pengadaan</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --navy-mid: #1b2d42;
+    --navy-light: #243b55;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --cream: #f5f0e8;
+    --cream-dark: #e8e0d0;
+    --text-main: #1a1a2e;
+    --text-muted: #5a6478;
+    --accent-teal: #2a7f7f;
+    --accent-red: #8b2635;
+    --white: #ffffff;
+    --border: #d4c9b0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    color: var(--text-main);
+    font-family: 'Source Serif 4', Georgia, serif;
+    line-height: 1.7;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: var(--navy);
+    color: var(--cream);
+    padding: 80px 60px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 500px; height: 500px;
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 340px; height: 340px;
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 50%;
+  }
+  .cover-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.2s;
+  }
+  .cover h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--white);
+    max-width: 700px;
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.4s;
+  }
+  .cover h1 em {
+    color: var(--gold-light);
+    font-style: italic;
+  }
+  .cover-sub {
+    font-size: 16px;
+    color: rgba(245,240,232,0.65);
+    max-width: 600px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.6s;
+  }
+  .cover-meta {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(201,168,76,0.3);
+    display: flex;
+    gap: 48px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgba(245,240,232,0.5);
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.8s;
+  }
+  .cover-meta strong { color: var(--gold); display: block; font-size: 13px; margin-bottom: 2px; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── LAYOUT ── */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+
+  .section {
+    padding: 70px 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 10px;
+    line-height: 1.2;
+  }
+  .section-desc {
+    font-size: 15px;
+    color: var(--text-muted);
+    max-width: 680px;
+    margin-bottom: 40px;
+    border-left: 3px solid var(--gold);
+    padding-left: 16px;
+  }
+
+  hr.divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0 40px;
+  }
+
+  /* ── FLOWCHART ── */
+  .flowchart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 20px 0;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    width: 100%;
+  }
+
+  .flow-node {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 18px 22px;
+    text-align: center;
+    width: 200px;
+    flex-shrink: 0;
+    position: relative;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .flow-node:hover {
+    box-shadow: 0 6px 24px rgba(13,27,42,0.12);
+    transform: translateY(-2px);
+  }
+  .flow-node.primary {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: var(--white);
+  }
+  .flow-node.gold-node {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--navy);
+  }
+  .flow-node.teal-node {
+    background: var(--accent-teal);
+    border-color: var(--accent-teal);
+    color: var(--white);
+  }
+  .flow-node.outcome-node {
+    background: #f0f7f0;
+    border-color: #5a9e6f;
+    color: #1a3d2b;
+    width: 170px;
+  }
+
+  .node-icon { font-size: 22px; margin-bottom: 6px; }
+  .node-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: 4px;
+  }
+  .node-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .node-desc {
+    font-size: 11px;
+    opacity: 0.75;
+    margin-top: 4px;
+  }
+
+  /* Arrow connectors */
+  .flow-arrow-v {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 40px;
+    width: 100%;
+  }
+  .flow-arrow-v svg { display: block; }
+
+  .flow-arrow-h {
+    display: flex;
+    align-items: flex-start;
+    padding-top: 28px;
+  }
+  .flow-arrow-h svg { display: block; }
+
+  .flow-outcomes {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  /* ── SCENARIO TABLE ── */
+  .scenario-section { background: var(--navy-mid); }
+  .scenario-section .section-title { color: var(--cream); }
+  .scenario-section .section-label { color: var(--gold-light); }
+  .scenario-section .section-desc { color: rgba(245,240,232,0.6); border-left-color: var(--gold); }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 6px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 700px;
+  }
+  thead tr {
+    background: var(--navy);
+  }
+  thead th {
+    padding: 14px 18px;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    border-bottom: 2px solid var(--gold);
+    white-space: nowrap;
+  }
+  tbody tr {
+    background: var(--cream);
+    transition: background 0.15s;
+  }
+  tbody tr:nth-child(even) { background: var(--cream-dark); }
+  tbody tr:hover { background: #ede3cc; }
+  tbody tr.highlight-row {
+    background: #fff8e7;
+    font-weight: 600;
+  }
+  tbody td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-main);
+    vertical-align: middle;
+  }
+  td.mono { font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+  td.big-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  td.positive { color: #2a7a2a; font-weight: 600; }
+  td.scenario-badge {
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-base { background: #e8f0ff; color: #1a3a8f; }
+  .badge-mid  { background: #fff3cd; color: #7a5200; }
+  .badge-high { background: #d4edda; color: #1a5e2a; }
+
+  /* footnotes */
+  .table-footnote {
+    margin-top: 14px;
+    font-size: 12px;
+    color: rgba(245,240,232,0.5);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .table-footnote span { color: var(--gold); }
+
+  /* ── CHART ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 10px;
+  }
+  @media (max-width: 720px) { .chart-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 28px;
+    position: relative;
+  }
+  .chart-card-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  /* Bar chart */
+  .bar-chart { display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; }
+  .bar-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 50px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .bar-track {
+    flex: 1;
+    background: var(--cream-dark);
+    border-radius: 2px;
+    height: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--white);
+    transition: width 1s cubic-bezier(0.25, 1, 0.5, 1);
+    width: 0;
+  }
+  .bar-fill.bar-alloc { background: var(--navy); }
+  .bar-fill.bar-impact { background: var(--gold); color: var(--navy); }
+  .bar-fill.bar-high   { background: var(--accent-teal); }
+
+  /* Donut */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .donut-wrap svg { flex-shrink: 0; }
+  .donut-legend { display: flex; flex-direction: column; gap: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-val { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--text-muted); }
+
+  /* Multiplier chain visual */
+  .chain-wrap {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 8px;
+    overflow-x: auto;
+  }
+  .chain-step {
+    flex: 1;
+    min-width: 110px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-right: none;
+    padding: 16px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .chain-step:last-child { border-right: 1px solid var(--border); }
+  .chain-step::after {
+    content: '→';
+    position: absolute;
+    right: -14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+    color: var(--gold);
+    z-index: 1;
+  }
+  .chain-step:last-child::after { display: none; }
+  .chain-step-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .chain-step-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .chain-step-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    line-height: 1.3;
+  }
+
+  /* ── THEORY BOX ── */
+  .theory-box {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--gold);
+    border-radius: 4px;
+    padding: 24px 28px;
+    margin-top: 40px;
+  }
+  .theory-box h4 {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    margin-bottom: 10px;
+    color: var(--navy);
+  }
+  .theory-box p { font-size: 14px; color: var(--text-muted); line-height: 1.8; }
+  .theory-box .formula {
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--cream-dark);
+    border-radius: 3px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-size: 13px;
+    color: var(--navy);
+    letter-spacing: 0.5px;
+  }
+  .caveat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  @media (max-width: 600px) { .caveat-grid { grid-template-columns: 1fr; } }
+  .caveat-item {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .caveat-item strong { color: var(--navy); display: block; margin-bottom: 4px; font-size: 13px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    background: var(--navy);
+    color: rgba(245,240,232,0.4);
+    padding: 32px 40px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    line-height: 1.9;
+  }
+  .footer strong { color: var(--gold); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .cover { padding: 48px 24px 40px; }
+    .section { padding: 48px 24px; }
+    hr.divider { margin: 0 24px; }
+    .cover-meta { flex-direction: column; gap: 16px; }
+    .flow-node { width: 160px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ COVER ══ -->
+<div class="cover">
+  <div class="cover-label">Analisis Kebijakan Fiskal · SKP-GM</div>
+  <h1>Simulasi <em>Multiplier Effect</em><br>Sistem Kuota Pengadaan Generasi Muda</h1>
+  <p class="cover-sub">Kajian teoritis-kuantitatif dampak alokasi afirmatif dalam belanja pengadaan pemerintah terhadap output ekonomi nasional dan daerah — berbasis pendekatan fiskal Keynesian.</p>
+  <div class="cover-meta">
+    <div><strong>Basis Data</strong>LKPP, 2023</div>
+    <div><strong>Referensi Teori</strong>Mankiw (2019), Keynes (1936)</div>
+    <div><strong>Total Kuota Pengadaan</strong>Rp1.200 triliun/tahun</div>
+    <div><strong>Skenario</strong>3 Kuota (5% · 10% · 15%)</div>
+  </div>
+</div>
+
+<!-- ══ SECTION 1: FLOWCHART ══ -->
+<div class="section">
+  <div class="section-label">§ 01 — Alur Mekanisme</div>
+  <div class="section-title">Mekanisme Transmisi SKP-GM ke Ekonomi</div>
+  <div class="section-desc">Diagram berikut menggambarkan rantai transmisi kebijakan dari penetapan kuota pengadaan hingga tercapainya dampak ekonomi makro dan mikro. Setiap simpul merepresentasikan tahap analitik yang dapat diukur.</div>
+
+  <div class="flowchart">
+
+    <!-- Baris 1: Input kebijakan -->
+    <div class="flow-row">
+      <div class="flow-node primary">
+        <div class="node-icon">🏛️</div>
+        <div class="node-title">Input Kebijakan</div>
+        <div class="node-value">Total Pengadaan</div>
+        <div class="node-desc">Rp1.200 T/tahun (LKPP, 2023)</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow-v">
+      <svg width="2" height="36"><line x1="1" y1="0" x2="1" y2="30" stroke="#c9a84c" stroke-width="2"/><polygon points="1,36 5,26 -3,26" fill="#c9a84c"/></svg>
+    </div>
+
+    <!-- Baris 2: Penetapan kuota -->
+    <div class="flow-row">
+      <div class="flow-node gold-node">
+        <div class="node-icon">📋</div>
+        <div class="node-title">Penetapan Kuota</div>
+        <div class="node-value">SKP-GM</div>
+        <div class="node-desc">Regulasi afirmatif pengadaan untuk vendor generasi muda</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow-v">
+      <svg width="2" height="36"><line x1="1" y1="0" x2="1" y2="30" stroke="#c9a84c" stroke-width="2"/><polygon points="1,36 5,26 -3,26" fill="#c9a84c"/></svg>
+    </div>
+
+    <!-- Baris 3: 3 skenario -->
+    <div class="flow-row" style="gap:12px; justify-content: center;">
+      <div class="flow-node" style="border-color:#1b4fbd; background:#eef3ff;">
+        <div class="node-title" style="color:#1b4fbd;">Skenario Konservatif</div>
+        <div class="node-value" style="color:#1b4fbd;">5%</div>
+        <div class="node-desc" style="color:#3a5abf;">Rp60 T dialokasikan</div>
+      </div>
+      <div class="flow-node gold-node" style="border-color:#c9a84c;">
+        <div class="node-title">Skenario Moderat</div>
+        <div class="node-value">10%</div>
+        <div class="node-desc">Rp120 T dialokasikan</div>
+      </div>
+      <div class="flow-node teal-node">
+        <div class="node-title">Skenario Ambisius</div>
+        <div class="node-value">15%</div>
+        <div class="node-desc">Rp180 T dialokasikan</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow-v">
+      <svg width="2" height="36"><line x1="1" y1="0" x2="1" y2="30" stroke="#c9a84c" stroke-width="2"/><polygon points="1,36 5,26 -3,26" fill="#c9a84c"/></svg>
+    </div>
+
+    <!-- Baris 4: Multiplier -->
+    <div class="flow-row">
+      <div class="flow-node" style="background:#fff8e7; border-color:#c9a84c; width:280px;">
+        <div class="node-icon">⚙️</div>
+        <div class="node-title">Transmisi Fiskal</div>
+        <div class="node-value">× Multiplier 1,5</div>
+        <div class="node-desc">Keynesian fiscal multiplier (Mankiw, 2019). Tiap Rp1 belanja publik menghasilkan Rp1,5 aktivitas ekonomi melalui rantai konsumsi.</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow-v">
+      <svg width="2" height="36"><line x1="1" y1="0" x2="1" y2="30" stroke="#c9a84c" stroke-width="2"/><polygon points="1,36 5,26 -3,26" fill="#c9a84c"/></svg>
+    </div>
+
+    <!-- Baris 5: Dampak ekonomi -->
+    <div class="flow-row" style="gap:12px; justify-content: center;">
+      <div class="flow-node" style="border-color:#1b4fbd; background:#eef3ff; width:175px;">
+        <div class="node-title" style="color:#1b4fbd;">Dampak Konservatif</div>
+        <div class="node-value" style="color:#1b4fbd; font-size:16px;">Rp90 T</div>
+        <div class="node-desc" style="color:#3a5abf;">Output tambahan</div>
+      </div>
+      <div class="flow-node" style="background:#fff8e7; border-color:#c9a84c; width:175px;">
+        <div class="node-title">Dampak Moderat</div>
+        <div class="node-value" style="font-size:16px;">Rp180 T</div>
+        <div class="node-desc">Output tambahan</div>
+      </div>
+      <div class="flow-node teal-node" style="width:175px;">
+        <div class="node-title">Dampak Ambisius</div>
+        <div class="node-value" style="font-size:16px;">Rp270 T</div>
+        <div class="node-desc">Output tambahan</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow-v">
+      <svg width="2" height="36"><line x1="1" y1="0" x2="1" y2="30" stroke="#c9a84c" stroke-width="2"/><polygon points="1,36 5,26 -3,26" fill="#c9a84c"/></svg>
+    </div>
+
+    <!-- Baris 6: Outcomes -->
+    <div class="flow-outcomes">
+      <div class="flow-node outcome-node">
+        <div class="node-icon">📈</div>
+        <div class="node-value" style="font-size:14px;">Output Daerah</div>
+        <div class="node-desc">Peningkatan PDRB lokal</div>
+      </div>
+      <div class="flow-node outcome-node">
+        <div class="node-icon">💰</div>
+        <div class="node-value" style="font-size:14px;">Pendapatan</div>
+        <div class="node-desc">Peningkatan konsumsi masyarakat</div>
+      </div>
+      <div class="flow-node outcome-node">
+        <div class="node-icon">🏪</div>
+        <div class="node-value" style="font-size:14px;">UMKM Muda</div>
+        <div class="node-desc">Penguatan kapasitas bisnis</div>
+      </div>
+      <div class="flow-node outcome-node">
+        <div class="node-icon">👷</div>
+        <div class="node-value" style="font-size:14px;">Lapangan Kerja</div>
+        <div class="node-desc">Absorpsi tenaga kerja muda</div>
+      </div>
+    </div>
+
+  </div><!-- /flowchart -->
+
+  <!-- Theory Box -->
+  <div class="theory-box">
+    <h4>Landasan Teoritis: Fiscal Multiplier Keynesian</h4>
+    <p>Konsep multiplier fiskal mengacu pada ide dasar bahwa injeksi belanja pemerintah (G) ke dalam perekonomian akan menghasilkan peningkatan output agregat yang lebih besar dari nilai nominal belanja itu sendiri. Besaran multiplier ditentukan oleh <em>Marginal Propensity to Consume</em> (MPC).</p>
+    <div class="formula">
+Multiplier (k) = 1 / (1 − MPC)
+Jika MPC = 0,667  →  k = 1 / (1 − 0,667) = 1,5
+
+Dampak Output = Alokasi × k
+Contoh (5%): Rp60 T × 1,5 = Rp90 T
+    </div>
+    <p>Nilai MPC 0,667 mencerminkan asumsi bahwa setiap Rp1 pendapatan yang diterima vendor muda, sebesar Rp0,67 dibelanjakan kembali (konsumsi lokal), sementara Rp0,33 ditabung atau bocor keluar (impor, pajak).</p>
+
+    <div class="caveat-grid">
+      <div class="caveat-item"><strong>⚠️ Asumsi MPC tetap</strong>Dalam realitas, MPC bervariasi antar wilayah dan kelompok pendapatan. UMKM dengan akses terbatas ke pasar modal cenderung memiliki MPC lebih tinggi.</div>
+      <div class="caveat-item"><strong>⚠️ Kebocoran impor</strong>Multiplier akan lebih rendah jika pengadaan membutuhkan bahan baku impor signifikan. Perlu penghitungan <em>import leakage</em> spesifik sektoral.</div>
+      <div class="caveat-item"><strong>⚠️ Kapasitas absorpsi</strong>Efektivitas bergantung pada kesiapan vendor generasi muda dan kualitas mekanisme seleksi SKP-GM di tingkat pelaksana.</div>
+      <div class="caveat-item"><strong>⚠️ Faktor crowding-out</strong>Alokasi afirmatif berpotensi mengurangi efisiensi kompetitif jika tidak disertai mekanisme pembinaan dan standar kualitas yang jelas.</div>
+    </div>
+  </div>
+
+</div><!-- /section 1 -->
+
+<hr class="divider">
+
+<!-- ══ SECTION 2: TABLE ══ -->
+<div class="section scenario-section" style="background:var(--navy-mid); max-width:100%; padding: 70px 0;">
+<div class="section" style="padding-top:0; padding-bottom:0;">
+  <div class="section-label">§ 02 — Perbandingan Skenario</div>
+  <div class="section-title">Tabel Komparatif: Tiga Skenario Kuota SKP-GM</div>
+  <div class="section-desc">Simulasi kuantitatif dengan tiga tingkat kuota pengadaan afirmatif, menggunakan multiplier fiskal 1,5 (konstan) dan asumsi rata-rata penyerapan tenaga kerja per Rp1 miliar belanja pengadaan.</div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Skenario</th>
+          <th>Kuota (%)</th>
+          <th>Alokasi Bruto</th>
+          <th>Multiplier (k)</th>
+          <th>Dampak Output</th>
+          <th>Tambahan PDB (%)*</th>
+          <th>Est. Tenaga Kerja†</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="scenario-badge"><span class="badge badge-base">Konservatif</span></td>
+          <td class="mono">5%</td>
+          <td class="big-num">Rp60 T</td>
+          <td class="mono">1,5×</td>
+          <td class="big-num">Rp90 T</td>
+          <td class="positive mono">+0,45%</td>
+          <td class="mono">~300.000</td>
+          <td style="font-size:12px; color:var(--text-muted);">Kuota awal, risiko implementasi rendah</td>
+        </tr>
+        <tr class="highlight-row">
+          <td class="scenario-badge"><span class="badge badge-mid">Moderat</span></td>
+          <td class="mono">10%</td>
+          <td class="big-num">Rp120 T</td>
+          <td class="mono">1,5×</td>
+          <td class="big-num">Rp180 T</td>
+          <td class="positive mono">+0,90%</td>
+          <td class="mono">~600.000</td>
+          <td style="font-size:12px; color:var(--text-muted);">Direkomendasikan; keseimbangan efisiensi-inklusi</td>
+        </tr>
+        <tr>
+          <td class="scenario-badge"><span class="badge badge-high">Ambisius</span></td>
+          <td class="mono">15%</td>
+          <td class="big-num">Rp180 T</td>
+          <td class="mono">1,5×</td>
+          <td class="big-num">Rp270 T</td>
+          <td class="positive mono">+1,35%</td>
+          <td class="mono">~900.000</td>
+          <td style="font-size:12px; color:var(--text-muted);">Risiko crowding-out tinggi; butuh kapasitas kuat</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footnote">
+    <span>*</span> PDB Indonesia 2023 ≈ Rp20.000 T (BPS, 2023). Tambahan PDB = Dampak Output / PDB × 100.<br>
+    <span>†</span> Estimasi kasar: 5 tenaga kerja per Rp1 miliar alokasi bruto, mengacu rata-rata sektor pengadaan barang/jasa UMKM Indonesia (Kemenkop, 2022). Angka aktual bergantung intensitas tenaga kerja per sektor.<br>
+    <span>*</span> Multiplier 1,5 diasumsikan konstan lintas skenario. Studi empiris (Blanchard & Leigh, 2013) menunjukkan multiplier aktual di negara berkembang dapat berkisar 0,9–2,5 tergantung kondisi siklus bisnis.
+  </div>
+</div>
+</div>
+
+<hr class="divider">
+
+<!-- ══ SECTION 3: CHARTS ══ -->
+<div class="section">
+  <div class="section-label">§ 03 — Visualisasi Komparatif</div>
+  <div class="section-title">Grafik Dampak dan Distribusi</div>
+  <div class="section-desc">Representasi visual komparatif besaran alokasi, dampak output, dan rantai putaran multiplier untuk memudahkan pembacaan pola lintas skenario.</div>
+
+  <div class="chart-grid">
+
+    <!-- Bar chart: Alokasi vs Dampak -->
+    <div class="chart-card">
+      <div class="chart-card-title">Alokasi vs Dampak Output (Rp Triliun)</div>
+      <div class="bar-chart">
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px; font-family:'IBM Plex Mono',monospace;">■ Alokasi &nbsp;&nbsp; ■ Dampak Output</div>
+
+        <div style="font-size:11px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; margin-bottom:4px;">KONSERVATIF (5%)</div>
+        <div class="bar-row">
+          <div class="bar-label">Rp60T</div>
+          <div class="bar-track"><div class="bar-fill bar-alloc" data-width="22" style="">Alokasi</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Rp90T</div>
+          <div class="bar-track"><div class="bar-fill bar-impact" data-width="33" style="">Dampak</div></div>
+        </div>
+
+        <div style="font-size:11px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; margin-top:10px; margin-bottom:4px;">MODERAT (10%)</div>
+        <div class="bar-row">
+          <div class="bar-label">Rp120T</div>
+          <div class="bar-track"><div class="bar-fill bar-alloc" data-width="44" style="">Alokasi</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Rp180T</div>
+          <div class="bar-track"><div class="bar-fill bar-impact" data-width="66" style="">Dampak</div></div>
+        </div>
+
+        <div style="font-size:11px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; margin-top:10px; margin-bottom:4px;">AMBISIUS (15%)</div>
+        <div class="bar-row">
+          <div class="bar-label">Rp180T</div>
+          <div class="bar-track"><div class="bar-fill bar-alloc" data-width="66" style="">Alokasi</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Rp270T</div>
+          <div class="bar-track"><div class="bar-fill bar-high" data-width="99" style="">Dampak</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Donut: komposisi pengadaan skenario moderat -->
+    <div class="chart-card">
+      <div class="chart-card-title">Komposisi Pengadaan — Skenario Moderat (10%)</div>
+      <div class="donut-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <!-- background circle -->
+          <circle cx="80" cy="80" r="60" fill="none" stroke="#f0ebe0" stroke-width="28"/>
+          <!-- SKP-GM slice: 10% = 36deg, circumference=376.99 -->
+          <!-- full = 376.99, 10% = 37.7 -->
+          <circle cx="80" cy="80" r="60" fill="none" stroke="#c9a84c" stroke-width="28"
+            stroke-dasharray="37.7 339.29"
+            stroke-dashoffset="94.25"
+            transform="rotate(-90 80 80)"/>
+          <!-- center text -->
+          <text x="80" y="76" text-anchor="middle" font-family="Playfair Display, serif" font-size="22" font-weight="700" fill="#0d1b2a">10%</text>
+          <text x="80" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#5a6478">SKP-GM</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--gold);"></div>
+            <div>
+              <div style="font-size:13px; font-weight:600;">SKP-GM (Generasi Muda)</div>
+              <div class="legend-val">Rp120 T · 10%</div>
+            </div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--cream-dark); border:1px solid var(--border);"></div>
+            <div>
+              <div style="font-size:13px; font-weight:600;">Pengadaan Umum</div>
+              <div class="legend-val">Rp1.080 T · 90%</div>
+            </div>
+          </div>
+          <div style="margin-top:8px; padding:10px 12px; background:var(--cream); border-radius:4px; border:1px solid var(--border);">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--text-muted);">DAMPAK OUTPUT</div>
+            <div style="font-family:'Playfair Display',serif; font-size:20px; font-weight:700; color:var(--accent-teal);">Rp180 T</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Multiplier Chain -->
+  <div class="chart-card" style="margin-top:24px;">
+    <div class="chart-card-title">Rantai Putaran Multiplier — Skenario Konservatif (Rp60 T, MPC = 0,667)</div>
+    <div class="chain-wrap">
+      <div class="chain-step" style="background:var(--navy); color:var(--white); border-color:var(--navy);">
+        <div class="chain-step-num" style="color:rgba(255,255,255,0.5);">Injeksi</div>
+        <div class="chain-step-val" style="color:var(--gold-light);">Rp60 T</div>
+        <div class="chain-step-label" style="color:rgba(255,255,255,0.6);">Belanja pengadaan ke vendor muda</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-step-num">Putaran 1</div>
+        <div class="chain-step-val">Rp40 T</div>
+        <div class="chain-step-label">60 × 0,667 — konsumsi lokal lanjutan</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-step-num">Putaran 2</div>
+        <div class="chain-step-val">Rp26,7 T</div>
+        <div class="chain-step-label">40 × 0,667 — belanja lebih lanjut</div>
+      </div>
+      <div class="chain-step">
+        <div class="chain-step-num">Putaran 3</div>
+        <div class="chain-step-val">Rp17,8 T</div>
+        <div class="chain-step-label">26,7 × 0,667</div>
+      </div>
+      <div class="chain-step" style="opacity:0.6;">
+        <div class="chain-step-num">Putaran n→∞</div>
+        <div class="chain-step-val" style="font-size:14px;">konvergen…</div>
+        <div class="chain-step-label">Deret geometri tak terhingga</div>
+      </div>
+      <div class="chain-step" style="background:#f0f7f0; border-color:#5a9e6f; border-right:1px solid #5a9e6f;">
+        <div class="chain-step-num" style="color:#2a7a2a;">Total</div>
+        <div class="chain-step-val" style="color:#1a3d2b; font-size:20px;">Rp90 T</div>
+        <div class="chain-step-label" style="color:#2a7a2a;">Σ deret = 60 × 1,5</div>
+      </div>
+    </div>
+    <div style="margin-top:14px; font-size:12px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; line-height:1.8;">
+      Secara matematis: Σ = G × [1 + MPC + MPC² + … + MPCⁿ] = G × (1/(1−MPC)) = Rp60T × (1/(1−0,667)) = Rp60T × 1,5 = <strong>Rp90 T</strong>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ FOOTER ══ -->
+<div class="footer">
+  <strong>Referensi:</strong> Keynes, J.M. (1936). <em>The General Theory of Employment, Interest and Money.</em> · Mankiw, N.G. (2019). <em>Macroeconomics</em> (10th ed.). Worth Publishers. · Blanchard, O. & Leigh, D. (2013). <em>Growth Forecast Errors and Fiscal Multipliers.</em> IMF Working Paper. · LKPP (2023). <em>Laporan Kinerja Pengadaan Pemerintah 2023.</em> · BPS (2023). <em>Produk Domestik Bruto Indonesia 2023.</em><br><br>
+  <strong>Catatan metodologi:</strong> Seluruh simulasi bersifat <em>partial equilibrium</em> dan tidak memperhitungkan efek crowding-out, inflasi, atau respons moneter. Nilai multiplier 1,5 merupakan asumsi titik tengah teoritis; estimasi empiris dapat berbeda secara signifikan tergantung kondisi siklus bisnis, keterbukaan ekonomi, dan kapasitas fiskal daerah. Kajian lanjutan disarankan menggunakan model CGE (Computable General Equilibrium) atau DSGE untuk akurasi lebih tinggi.
+</div>
+
+<script>
+  // Animate bars on scroll/load
+  function animateBars() {
+    document.querySelectorAll('.bar-fill').forEach(bar => {
+      const w = bar.getAttribute('data-width');
+      bar.style.width = w + '%';
+    });
+  }
+
+  // IntersectionObserver for bar animation
+  const chartSection = document.querySelector('.chart-grid');
+  if (chartSection) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { animateBars(); observer.disconnect(); } });
+    }, { threshold: 0.2 });
+    observer.observe(chartSection);
+  } else {
+    setTimeout(animateBars, 500);
+  }
+</script>
+</body>
+</html>
